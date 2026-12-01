@@ -35,9 +35,9 @@ pip install dashai_stable_diffusion_v1_model_package
 
 ## Downloading the weights
 
-Each model shows a download control on its card in DashAI. It does the same as `POST /api/v1/component/<Name>/download`, for example `POST /api/v1/component/StableDiffusion14/download`. The files go to `<DashAI data folder>/components/<ClassName>/`, for example `~/.DashAI/components/StableDiffusion14/stable-diffusion-v1-4/`. Only the float16 safetensors weights are downloaded, together with the configs, tokenizer, scheduler and feature extractor. Delete the files from the same control.
+Each model card in DashAI has a download control that does the same as `POST /api/v1/component/<Name>/download`, for example `POST /api/v1/component/StableDiffusion14/download`. The files go to `<DashAI data folder>/components/<ClassName>/`, for example `~/.DashAI/components/StableDiffusion14/stable-diffusion-v1-4/`. The same control deletes them. A session cannot start until the model is downloaded.
 
-A session cannot start until its model is downloaded. The CompVis checkpoints are open, so no Hugging Face account or token is needed.
+The download keeps only the files the diffusers pipeline reads: the float16 safetensors weights together with the configs, tokenizer, scheduler and feature extractor. The CompVis checkpoints are open, so no Hugging Face account or token is needed.
 
 ## Parameters
 
@@ -45,26 +45,27 @@ All four models share these parameters. The defaults follow the model cards: 512
 
 | Name | Description | Default | Allowed range |
 | --- | --- | --- | --- |
-| `negative_prompt` | Text describing what to keep out of the image | empty | any text, optional |
-| `num_inference_steps` | Number of denoising steps | 50 | 1 to 150 |
-| `guidance_scale` | How strongly the image follows the prompt | 7.5 | 0 to 20 |
-| `width` | Width of the image in pixels | 512 | 64 to 2048, multiple of 8 |
-| `height` | Height of the image in pixels | 512 | 64 to 2048, multiple of 8 |
-| `num_images_per_prompt` | Images generated for each prompt | 1 | 1 to 4 |
-| `seed` | Seed for reproducible images; a negative value draws a new seed on every run | -1 | any integer |
-| `device` | Device used for generation | first detected GPU, else CPU | detected GPUs or CPU |
-| `gpu_memory_mode` | How much of the model stays on the GPU | `auto` | `auto`, `full`, `model`, `sequential` |
+| `negative_prompt` | Text describing what to keep out of the image. Leave it empty to skip it. | empty | any text, optional |
+| `num_inference_steps` | Number of denoising steps. More steps refine the image but take longer. | 50 | 1 to 150 |
+| `guidance_scale` | How strongly the image follows the prompt. | 7.5 | 0 to 20 |
+| `width` | Width of the generated image in pixels, a multiple of 8. | 512 | 64 to 2048, multiple of 8 |
+| `height` | Height of the generated image in pixels, a multiple of 8. | 512 | 64 to 2048, multiple of 8 |
+| `num_images_per_prompt` | Number of images generated for each prompt. | 1 | 1 to 4 |
+| `seed` | Seed for reproducible images. A negative value draws a new seed on every run. | -1 | any integer |
+| `device` | Device used for generation. | first detected GPU, else CPU | CPU or a detected GPU |
+| `gpu_memory_mode` | How much of the model is kept on the GPU. | `auto` | `auto`, `full`, `model`, `sequential` |
 
 ## Upgrading from 0.0.x
 
 - The single `StableDiffusionV1Model` class and its `model_name` field are replaced by `StableDiffusion11`, `StableDiffusion12`, `StableDiffusion13` and `StableDiffusion14`, one class per checkpoint.
-- Sessions created with `StableDiffusionV1Model` cannot be reopened after the upgrade. Create a new session with the matching model.
-- The defaults changed to 50 steps (was 15) and a guidance scale of 7.5 (was 3.5). A seed of 0 is now a fixed seed; only negative seeds draw a new one.
-- Older versions loaded the weights from the Hugging Face cache. Those copies under `~/.cache/huggingface/hub` (folders `models--CompVis--stable-diffusion-v1-*`) are no longer used and can be deleted.
+- Sessions created with `StableDiffusionV1Model` cannot be reopened. Create a new session with the matching model.
+- New sessions start from the model card defaults: 50 steps, guidance 7.5, 512 x 512 (0.0.x used 15 steps, guidance 3.5, 512 x 512).
+- A seed of 0 is now a fixed seed; only negative seeds draw a new one.
+- Older versions loaded the weights from the global Hugging Face cache. Those copies under `~/.cache/huggingface/hub` are no longer used and can be deleted.
 
 ## Development
 
-Run the tests and build the package in the plugin's own virtual environment, never in DashAI's:
+Run the tests and build the package from the plugin repository in its own virtual environment, never in DashAI's (Windows commands shown):
 
 ```
 uv venv --python 3.12
@@ -78,7 +79,7 @@ The tests never download weights or build a real pipeline.
 
 ## License
 
-The model weights have their own licenses, set by CompVis on each model card:
+The model weights have their own licenses:
 
 - Stable Diffusion v1.1: [CreativeML OpenRAIL M](https://huggingface.co/spaces/CompVis/stable-diffusion-license)
 - Stable Diffusion v1.2: [CreativeML OpenRAIL M](https://huggingface.co/spaces/CompVis/stable-diffusion-license)
