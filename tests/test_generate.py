@@ -6,7 +6,6 @@ from DashAI.back.core.schema_fields.utils import schema_placeholder_defaults
 
 from dashai_stable_diffusion_v1_model_package import stable_diffusion_v1_model
 from dashai_stable_diffusion_v1_model_package.stable_diffusion_v1_model import (
-    StableDiffusion1GenerationModel,
     StableDiffusion11,
     StableDiffusion14,
 )
@@ -64,21 +63,10 @@ def test_gpu_loads_fp16_and_forwards_the_memory_mode(
     components_root, fake_sd, monkeypatch
 ):
     loaded, placed, _ = fake_sd
-    monkeypatch.setitem(stable_diffusion_v1_model.DEVICE_TO_IDX, "GPU 0: Fake", 0)
-    monkeypatch.setattr(
-        StableDiffusion1GenerationModel,
-        "validate_and_transform",
-        lambda self, kwargs: kwargs,
-    )
+    params = schema_placeholder_defaults(StableDiffusion11)
+    monkeypatch.setitem(stable_diffusion_v1_model.DEVICE_TO_IDX, params["device"], 0)
 
-    StableDiffusion11(
-        **defaults(
-            StableDiffusion11,
-            device="GPU 0: Fake",
-            gpu_memory_mode="model",
-            negative_prompt=None,
-        )
-    )
+    StableDiffusion11(**{**params, "gpu_memory_mode": "model"})
 
     assert loaded[0][1] == {"torch_dtype": torch.float16, "variant": "fp16"}
     assert placed == [("cuda:0", "model")]
