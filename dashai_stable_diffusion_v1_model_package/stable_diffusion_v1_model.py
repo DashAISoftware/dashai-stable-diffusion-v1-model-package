@@ -22,67 +22,87 @@ from DashAI.back.models.text_to_image_generation_model import (
 from DashAI.back.models.utils import DEVICE_ENUM, DEVICE_PLACEHOLDER, DEVICE_TO_IDX
 
 
-class StableDiffusionV1Schema(BaseSchema):
-    """Parameters shared by every Stable Diffusion v1 checkpoint."""
-
-    negative_prompt: Optional[
-        schema_field(
-            string_field(),
-            placeholder="",
-            description="Text prompt for elements to avoid in the image.",
-        )
-    ] = None
-
-    num_inference_steps: schema_field(
-        int_field(ge=1),
-        placeholder=15,
+def negative_prompt_field():
+    return schema_field(
+        string_field(),
+        placeholder="",
         description=(
-            "Number of denoising steps. Higher usually leads to better quality but "
-            "slower inference."
+            "Text describing what to keep out of the image. Leave empty to skip it."
         ),
+        alias="Negative prompt",
     )
 
-    guidance_scale: schema_field(
-        float_field(ge=0.0),
-        placeholder=3.5,
+
+def steps_field(default: int):
+    return schema_field(
+        int_field(ge=1, le=150),
+        placeholder=default,
         description=(
-            "How strongly the model follows the prompt. Higher = closer to prompt, "
-            "but may reduce image quality."
+            "Number of denoising steps. More steps refine the image but take longer."
         ),
+        alias="Inference steps",
     )
 
-    device: schema_field(
-        enum_field(enum=DEVICE_ENUM),
-        placeholder=DEVICE_PLACEHOLDER,
-        description="Device for generation. Use GPU if available.",
+
+def guidance_field(default: float):
+    return schema_field(
+        float_field(ge=0.0, le=20.0),
+        placeholder=default,
+        description="How strongly the image follows the prompt.",
+        alias="Guidance scale",
     )
 
-    seed: schema_field(
+
+def size_field(default: int, label: str):
+    return schema_field(
+        int_field(ge=64, le=2048, multiple_of=8),
+        placeholder=default,
+        description=f"{label} of the generated image in pixels, a multiple of 8.",
+        alias=label,
+    )
+
+
+def images_field():
+    return schema_field(
+        int_field(ge=1, le=4),
+        placeholder=1,
+        description="Number of images generated for each prompt.",
+        alias="Images per prompt",
+    )
+
+
+def seed_field():
+    return schema_field(
         int_field(),
         placeholder=-1,
         description=(
-            "Random seed for reproducibility. Use negative value for random seed."
+            "Seed for reproducible images. A negative value draws a new seed on "
+            "every run."
         ),
+        alias="Seed",
     )
 
-    width: schema_field(
-        int_field(ge=64, le=2048),
-        placeholder=512,
-        description="Width of the generated image. Must be a multiple of 8.",
+
+def device_field():
+    return schema_field(
+        enum_field(enum=DEVICE_ENUM),
+        placeholder=DEVICE_PLACEHOLDER,
+        description="Device used for generation. A GPU is strongly recommended.",
+        alias="Device",
     )
 
-    height: schema_field(
-        int_field(ge=64, le=2048),
-        placeholder=512,
-        description="Height of the generated image. Must be a multiple of 8.",
-    )
 
-    num_images_per_prompt: schema_field(
-        int_field(ge=1),
-        placeholder=1,
-        description="Number of images to generate per prompt.",
-    )
+class StableDiffusionV1Schema(BaseSchema):
+    """Parameters of Stable Diffusion v1 with the defaults of its model cards."""
 
+    negative_prompt: Optional[negative_prompt_field()] = None
+    num_inference_steps: steps_field(50)
+    guidance_scale: guidance_field(7.5)
+    width: size_field(512, "Width")
+    height: size_field(512, "Height")
+    num_images_per_prompt: images_field()
+    seed: seed_field()
+    device: device_field()
     gpu_memory_mode: GpuMemoryModeField = "auto"
 
 
@@ -121,16 +141,14 @@ class StableDiffusion1GenerationModel(
             torch_dtype=torch.float16 if device_index >= 0 else torch.float32,
             variant="fp16",
         )
-        self.pipeline = place_pipeline(
-            pipeline, self.device, kwargs["gpu_memory_mode"]
-        )
+        self.pipeline = place_pipeline(pipeline, self.device, kwargs["gpu_memory_mode"])
         self.negative_prompt = kwargs["negative_prompt"]
         self.num_inference_steps = kwargs["num_inference_steps"]
         self.guidance_scale = kwargs["guidance_scale"]
-        self.seed = kwargs["seed"]
         self.width = kwargs["width"]
         self.height = kwargs["height"]
         self.num_images_per_prompt = kwargs["num_images_per_prompt"]
+        self.seed = kwargs["seed"]
 
     def generate(self, input: str) -> List[Any]:
         """Generate images for a prompt.
