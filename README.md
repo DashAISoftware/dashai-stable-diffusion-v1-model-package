@@ -52,7 +52,7 @@ The download keeps only the files the diffusers pipeline reads: the float16 safe
 | `height` | integer | 512 | 64 to 2048, multiple of 8 | Height of the generated image in pixels, a multiple of 8. |
 | `num_images_per_prompt` | integer | 1 | 1 to 4 | Number of images generated for each prompt. |
 | `seed` | integer | -1 | any integer | Seed for reproducible images. A negative value draws a new seed on every run. |
-| `device` | choice | first detected GPU, else CPU | `CPU` or a detected GPU | Device the model runs on. A GPU is much faster than the CPU. |
+| `device` | choice | first detected GPU, else CPU | `CPU` or a detected GPU | Device the model runs on. |
 | `gpu_memory_mode` | choice | `auto` | `auto`, `full`, `model`, `sequential` | How much of the model is kept on the GPU. |
 
 ## Upgrading from 0.0.x
