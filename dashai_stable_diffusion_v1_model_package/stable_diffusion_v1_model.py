@@ -11,6 +11,7 @@ from DashAI.back.core.schema_fields import (
     string_field,
 )
 from DashAI.back.core.schema_fields.base_schema import BaseSchema
+from DashAI.back.core.utils import MultilingualString
 from DashAI.back.dependencies.downloads.downloadable import (
     HFDownloadableMixin,
     HFPretrainedDownloadMixin,
@@ -31,7 +32,13 @@ def negative_prompt_field():
         description=(
             "Text describing what to keep out of the image. Leave it empty to skip it."
         ),
-        alias="Negative prompt",
+        alias=MultilingualString(
+            en="Negative prompt",
+            es="Prompt negativo",
+            pt="Prompt negativo",
+            de="Negativer Prompt",
+            zh="负向提示词",
+        ),
     )
 
 
@@ -42,7 +49,13 @@ def steps_field(default: int):
         description=(
             "Number of denoising steps. More steps refine the image but take longer."
         ),
-        alias="Inference steps",
+        alias=MultilingualString(
+            en="Inference steps",
+            es="Pasos de inferencia",
+            pt="Passos de inferência",
+            de="Inferenzschritte",
+            zh="推理步数",
+        ),
     )
 
 
@@ -51,15 +64,21 @@ def guidance_field(default: float):
         float_field(ge=0.0, le=20.0),
         placeholder=default,
         description="How strongly the image follows the prompt.",
-        alias="Guidance scale",
+        alias=MultilingualString(
+            en="Guidance scale",
+            es="Escala de guía",
+            pt="Escala de orientação",
+            de="Führungsskala",
+            zh="引导比例",
+        ),
     )
 
 
-def size_field(default: int, label: str):
+def size_field(default: int, label: MultilingualString):
     return schema_field(
         int_field(ge=64, le=2048, multiple_of=8),
         placeholder=default,
-        description=f"{label} of the generated image in pixels, a multiple of 8.",
+        description=f"{label.en} of the generated image in pixels, a multiple of 8.",
         alias=label,
     )
 
@@ -69,7 +88,13 @@ def images_field():
         int_field(ge=1, le=4),
         placeholder=1,
         description="Number of images generated for each prompt.",
-        alias="Images per prompt",
+        alias=MultilingualString(
+            en="Images per prompt",
+            es="Imágenes por prompt",
+            pt="Imagens por prompt",
+            de="Bilder pro Prompt",
+            zh="每个提示词的图像数",
+        ),
     )
 
 
@@ -81,7 +106,13 @@ def seed_field():
             "Seed for reproducible images. A negative value draws a new seed on "
             "every run."
         ),
-        alias="Seed",
+        alias=MultilingualString(
+            en="Seed",
+            es="Semilla",
+            pt="Semente",
+            de="Seed",
+            zh="随机种子",
+        ),
     )
 
 
@@ -91,8 +122,16 @@ class StableDiffusionV1Schema(BaseSchema):
     negative_prompt: Optional[negative_prompt_field()] = None
     num_inference_steps: steps_field(50)
     guidance_scale: guidance_field(7.5)
-    width: size_field(512, "Width")
-    height: size_field(512, "Height")
+    width: size_field(
+        512,
+        MultilingualString(
+            en="Width", es="Ancho", pt="Largura", de="Breite", zh="宽度"
+        ),
+    )
+    height: size_field(
+        512,
+        MultilingualString(en="Height", es="Altura", pt="Altura", de="Höhe", zh="高度"),
+    )
     num_images_per_prompt: images_field()
     seed: seed_field()
     device: device_field()

@@ -37,6 +37,18 @@ FIELD_ORDER = [
     "gpu_memory_mode",
 ]
 
+LABELS = {
+    "negative_prompt": "Negative prompt",
+    "num_inference_steps": "Inference steps",
+    "guidance_scale": "Guidance scale",
+    "width": "Width",
+    "height": "Height",
+    "num_images_per_prompt": "Images per prompt",
+    "seed": "Seed",
+    "device": "Device",
+    "gpu_memory_mode": "GPU memory mode",
+}
+
 OUT_OF_BOUNDS = [
     ("num_inference_steps", 0),
     ("num_inference_steps", 151),
@@ -82,6 +94,15 @@ def test_placeholders_match_the_model_cards(cls):
     for name, value in PLACEHOLDERS.items():
         assert properties[name]["placeholder"] == value, name
     assert negative_prompt_placeholder(properties) == ""
+
+
+@pytest.mark.parametrize("cls", VARIANTS)
+def test_form_labels_are_the_field_aliases(cls):
+    properties = cls.get_schema()["properties"]
+    assert {name: prop["title"].en for name, prop in properties.items()} == LABELS
+    for name, prop in properties.items():
+        title = prop["title"]
+        assert all([title.es, title.pt, title.de, title.zh]), name
 
 
 @pytest.mark.parametrize("cls", VARIANTS)
