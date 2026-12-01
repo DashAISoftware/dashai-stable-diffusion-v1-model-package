@@ -148,8 +148,8 @@ class StableDiffusion1GenerationModel(
         import torch
 
         generator = None
-        if self.seed is not None and self.seed > 0:
-            generator = torch.Generator(device=self.device).manual_seed(self.seed)
+        if self.seed >= 0:
+            generator = torch.Generator(device="cpu").manual_seed(self.seed)
         output = self.pipeline(
             prompt=input,
             negative_prompt=self.negative_prompt,
