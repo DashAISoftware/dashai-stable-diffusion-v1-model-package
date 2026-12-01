@@ -1,6 +1,4 @@
-from typing import Optional
-import torch
-from diffusers import DiffusionPipeline
+from typing import Any, List, Optional
 
 from DashAI.back.core.schema_fields import (
     enum_field,
@@ -15,27 +13,17 @@ from DashAI.back.models.text_to_image_generation_model import (
 )
 from DashAI.back.models.utils import DEVICE_ENUM, DEVICE_PLACEHOLDER, DEVICE_TO_IDX
 
-class StableDiffusionSchema(BaseSchema):
-    """Schema for Stable Diffusion V1 image generation."""
 
-    model_name: schema_field(
-        enum_field(
-            enum=[
-                "CompVis/stable-diffusion-v1-1",
-                "CompVis/stable-diffusion-v1-2",
-                "CompVis/stable-diffusion-v1-3",
-                "CompVis/stable-diffusion-v1-4",
-            ]
-        ),
-        placeholder="CompVis/stable-diffusion-v1-1",
-        description="The specific Stable Diffusion model version to use.",
-    )  # type: ignore
+class StableDiffusionV1Schema(BaseSchema):
+    """Parameters shared by every Stable Diffusion v1 checkpoint."""
 
-    negative_prompt: Optional[schema_field(
-        string_field(),
-        placeholder="",
-        description="Text prompt for elements to avoid in the image.",
-    )]  # type: ignore
+    negative_prompt: Optional[
+        schema_field(
+            string_field(),
+            placeholder="",
+            description="Text prompt for elements to avoid in the image.",
+        )
+    ] = None
 
     num_inference_steps: schema_field(
         int_field(ge=1),
@@ -44,7 +32,7 @@ class StableDiffusionSchema(BaseSchema):
             "Number of denoising steps. Higher usually leads to better quality but "
             "slower inference."
         ),
-    )  # type: ignore
+    )
 
     guidance_scale: schema_field(
         float_field(ge=0.0),
@@ -53,13 +41,13 @@ class StableDiffusionSchema(BaseSchema):
             "How strongly the model follows the prompt. Higher = closer to prompt, "
             "but may reduce image quality."
         ),
-    )  # type: ignore
+    )
 
     device: schema_field(
         enum_field(enum=DEVICE_ENUM),
         placeholder=DEVICE_PLACEHOLDER,
         description="Device for generation. Use GPU if available.",
-    )  # type: ignore
+    )
 
     seed: schema_field(
         int_field(),
@@ -67,71 +55,137 @@ class StableDiffusionSchema(BaseSchema):
         description=(
             "Random seed for reproducibility. Use negative value for random seed."
         ),
-    )  # type: ignore
+    )
 
     width: schema_field(
         int_field(ge=64, le=2048),
         placeholder=512,
         description="Width of the generated image. Must be a multiple of 8.",
-    )  # type: ignore
+    )
 
     height: schema_field(
         int_field(ge=64, le=2048),
         placeholder=512,
         description="Height of the generated image. Must be a multiple of 8.",
-    )  # type: ignore
+    )
 
     num_images_per_prompt: schema_field(
         int_field(ge=1),
         placeholder=1,
         description="Number of images to generate per prompt.",
-    )  # type: ignore
+    )
 
 
-class StableDiffusionV1Model(TextToImageGenerationTaskModel):
-    """Wrapper model for all Stable Diffusion 1.x models from stability.ai."""
+class StableDiffusion1GenerationModel(TextToImageGenerationTaskModel):
+    """Shared Stable Diffusion v1 text to image logic; each subclass fixes one
+    checkpoint."""
 
-    SCHEMA = StableDiffusionSchema
+    SCHEMA = StableDiffusionV1Schema
+    MODEL_NAME: str = ""
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
+        """Load the pipeline of the checkpoint fixed by the subclass.
+
+        Parameters
+        ----------
+        **kwargs
+            Values validated against ``StableDiffusionV1Schema``.
+        """
+        import torch
+        from diffusers import DiffusionPipeline
+
         kwargs = self.validate_and_transform(kwargs)
-        use_gpu = DEVICE_TO_IDX.get(kwargs.get("device")) >= 0
-        self.device = (
-            f"cuda:{DEVICE_TO_IDX.get(kwargs.get('device'))}" if use_gpu else "cpu"
-        )
-        self.model_name = kwargs.get("model_name", "CompVis/stable-diffusion-v1-1")
-
-        self.model = DiffusionPipeline.from_pretrained(
-            self.model_name,
+        device_index = DEVICE_TO_IDX.get(kwargs["device"], -1)
+        self.device = f"cuda:{device_index}" if device_index >= 0 else "cpu"
+        self.pipeline = DiffusionPipeline.from_pretrained(
+            self.MODEL_NAME,
             torch_dtype=torch.float32,
         ).to(self.device)
+        self.negative_prompt = kwargs["negative_prompt"]
+        self.num_inference_steps = kwargs["num_inference_steps"]
+        self.guidance_scale = kwargs["guidance_scale"]
+        self.seed = kwargs["seed"]
+        self.width = kwargs["width"]
+        self.height = kwargs["height"]
+        self.num_images_per_prompt = kwargs["num_images_per_prompt"]
 
-        self.negative_prompt = kwargs.get("negative_prompt")
-        self.num_inference_steps = kwargs.get("num_inference_steps")
-        self.guidance_scale = kwargs.get("guidance_scale")
-        self.seed = kwargs.get("seed")
-        self.width = kwargs.get("width")
-        self.height = kwargs.get("height")
-        self.num_images_per_prompt = kwargs.get("num_images_per_prompt")
+    def generate(self, input: str) -> List[Any]:
+        """Generate images for a prompt.
 
-    def generate(self, input):
+        Parameters
+        ----------
+        input : str
+            Text prompt.
+
+        Returns
+        -------
+        List[Any]
+            Generated PIL images.
+        """
+        import torch
+
         generator = None
         if self.seed is not None and self.seed > 0:
             generator = torch.Generator(device=self.device).manual_seed(self.seed)
-
-        # Base parameters for all models
-        params = {
-            "prompt": input,
-            "negative_prompt": self.negative_prompt,
-            "num_inference_steps": self.num_inference_steps,
-            "guidance_scale": self.guidance_scale,
-            "width": self.width,
-            "height": self.height,
-            "generator": generator,
-            "num_images_per_prompt": self.num_images_per_prompt,
-        }
-
-        # Generate images
-        output = self.model(**params)
-
+        output = self.pipeline(
+            prompt=input,
+            negative_prompt=self.negative_prompt,
+            num_inference_steps=self.num_inference_steps,
+            guidance_scale=self.guidance_scale,
+            width=self.width,
+            height=self.height,
+            num_images_per_prompt=self.num_images_per_prompt,
+            generator=generator,
+        )
         return output.images
+
+
+class StableDiffusion11(StableDiffusion1GenerationModel):
+    """Stable Diffusion v1.1 checkpoint from CompVis."""
+
+    MODEL_NAME: str = "CompVis/stable-diffusion-v1-1"
+    DISPLAY_NAME: str = "Stable Diffusion v1.1"
+    DESCRIPTION: str = (
+        "Stable Diffusion v1.1 by CompVis, a latent text to image diffusion model "
+        "trained 237k steps at 256 px on laion2B-en, then 194k steps at 512 px on "
+        "laion high resolution. Open weights under the CreativeML OpenRAIL M "
+        "license, no Hugging Face token needed."
+    )
+
+
+class StableDiffusion12(StableDiffusion1GenerationModel):
+    """Stable Diffusion v1.2 checkpoint from CompVis."""
+
+    MODEL_NAME: str = "CompVis/stable-diffusion-v1-2"
+    DISPLAY_NAME: str = "Stable Diffusion v1.2"
+    DESCRIPTION: str = (
+        "Stable Diffusion v1.2 by CompVis, resumed from v1.1 and trained 515k "
+        "steps at 512 px on laion improved aesthetics. Open weights under the "
+        "CreativeML OpenRAIL M license, no Hugging Face token needed."
+    )
+
+
+class StableDiffusion13(StableDiffusion1GenerationModel):
+    """Stable Diffusion v1.3 checkpoint from CompVis."""
+
+    MODEL_NAME: str = "CompVis/stable-diffusion-v1-3"
+    DISPLAY_NAME: str = "Stable Diffusion v1.3"
+    DESCRIPTION: str = (
+        "Stable Diffusion v1.3 by CompVis, resumed from v1.2 and trained 195k "
+        "steps at 512 px on laion improved aesthetics with 10 percent text "
+        "conditioning dropout for better classifier free guidance. Open weights "
+        "under the CreativeML OpenRAIL M license, no Hugging Face token needed."
+    )
+
+
+class StableDiffusion14(StableDiffusion1GenerationModel):
+    """Stable Diffusion v1.4 checkpoint from CompVis."""
+
+    MODEL_NAME: str = "CompVis/stable-diffusion-v1-4"
+    DISPLAY_NAME: str = "Stable Diffusion v1.4"
+    DESCRIPTION: str = (
+        "Stable Diffusion v1.4 by CompVis, resumed from v1.2 and trained 225k "
+        "steps at 512 px on laion aesthetics v2 5+ with 10 percent text "
+        "conditioning dropout for better classifier free guidance. Open weights "
+        "under the CreativeML OpenRAIL M license, no Hugging Face token needed."
+    )

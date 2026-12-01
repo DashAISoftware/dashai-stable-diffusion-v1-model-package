@@ -19,7 +19,10 @@ dependencies = [
 test = ["pytest>=8"]
 
 [project.entry-points.'dashai.plugins']
-StableDiffusionV1Model = "dashai_stable_diffusion_v1_model_package.stable_diffusion_v1_model:StableDiffusionV1Model"
+StableDiffusion11 = "dashai_stable_diffusion_v1_model_package.stable_diffusion_v1_model:StableDiffusion11"
+StableDiffusion12 = "dashai_stable_diffusion_v1_model_package.stable_diffusion_v1_model:StableDiffusion12"
+StableDiffusion13 = "dashai_stable_diffusion_v1_model_package.stable_diffusion_v1_model:StableDiffusion13"
+StableDiffusion14 = "dashai_stable_diffusion_v1_model_package.stable_diffusion_v1_model:StableDiffusion14"
 
 [project.urls]
 Homepage = "https://github.com/DashAISoftware/DashAI"
