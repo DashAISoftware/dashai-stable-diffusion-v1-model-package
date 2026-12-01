@@ -109,8 +109,7 @@ class StableDiffusionV1Schema(BaseSchema):
 class StableDiffusion1GenerationModel(
     HFPretrainedDownloadMixin, TextToImageGenerationTaskModel
 ):
-    """Shared Stable Diffusion v1 text to image logic; each subclass fixes one
-    checkpoint."""
+    """Shared Stable Diffusion v1 logic; each subclass fixes one checkpoint."""
 
     SCHEMA = StableDiffusionV1Schema
     HF_IGNORE_PATTERNS = [
