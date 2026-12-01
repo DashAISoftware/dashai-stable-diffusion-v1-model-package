@@ -1,7 +1,8 @@
 import pytest
+from pydantic import ValidationError
+
 from DashAI.back.core.schema_fields.utils import schema_placeholder_defaults
 from DashAI.back.models.utils import DEVICE_PLACEHOLDER
-from pydantic import ValidationError
 
 from dashai_stable_diffusion_v1_model_package.stable_diffusion_v1_model import (
     StableDiffusion11,

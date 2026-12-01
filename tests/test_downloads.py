@@ -1,9 +1,10 @@
 from unittest import mock
 
 import pytest
+from huggingface_hub.utils import filter_repo_objects
+
 from DashAI.back.dependencies.downloads import downloadable
 from DashAI.back.dependencies.downloads.downloadable import HFPretrainedDownloadMixin
-from huggingface_hub.utils import filter_repo_objects
 
 from dashai_stable_diffusion_v1_model_package.stable_diffusion_v1_model import (
     StableDiffusion1GenerationModel,

@@ -1,6 +1,7 @@
 import diffusers
 import pytest
 import torch
+
 from DashAI.back.core.schema_fields.utils import schema_placeholder_defaults
 
 from dashai_stable_diffusion_v1_model_package import stable_diffusion_v1_model
