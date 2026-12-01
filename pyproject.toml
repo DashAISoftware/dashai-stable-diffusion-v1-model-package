@@ -1,7 +1,7 @@
 [project]
 name = "dashai_stable_diffusion_v1_model_package"
 version = "0.1.0"
-description = "DashAI Stable Diffusion V1 Model Package for DashAI"
+description = "Adds the Stable Diffusion v1.1 to v1.4 text to image models to DashAI."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
