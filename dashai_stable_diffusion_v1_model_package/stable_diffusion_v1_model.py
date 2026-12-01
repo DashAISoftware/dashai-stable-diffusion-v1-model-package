@@ -1,7 +1,10 @@
 from typing import Any, List, Optional
 
+from DashAI.back.converters.hugging_face.pretrained_tool import (
+    device_field,
+    torch_device,
+)
 from DashAI.back.core.schema_fields import (
-    enum_field,
     float_field,
     int_field,
     schema_field,
@@ -19,7 +22,6 @@ from DashAI.back.models.hugging_face.diffusion_memory import (
 from DashAI.back.models.text_to_image_generation_model import (
     TextToImageGenerationTaskModel,
 )
-from DashAI.back.models.utils import DEVICE_ENUM, DEVICE_PLACEHOLDER, DEVICE_TO_IDX
 
 
 def negative_prompt_field():
@@ -83,15 +85,6 @@ def seed_field():
     )
 
 
-def device_field():
-    return schema_field(
-        enum_field(enum=DEVICE_ENUM),
-        placeholder=DEVICE_PLACEHOLDER,
-        description="Device used for generation. A GPU is strongly recommended.",
-        alias="Device",
-    )
-
-
 class StableDiffusionV1Schema(BaseSchema):
     """Parameters of Stable Diffusion v1 with the defaults of its model cards."""
 
@@ -133,11 +126,10 @@ class StableDiffusion1GenerationModel(
         from diffusers import StableDiffusionPipeline
 
         kwargs = self.validate_and_transform(kwargs)
-        device_index = DEVICE_TO_IDX.get(kwargs["device"], -1)
-        self.device = f"cuda:{device_index}" if device_index >= 0 else "cpu"
+        self.device = torch_device(kwargs["device"])
         pipeline = StableDiffusionPipeline.from_pretrained(
             self._pretrained_source(None),
-            torch_dtype=torch.float16 if device_index >= 0 else torch.float32,
+            torch_dtype=torch.float16 if self.device != "cpu" else torch.float32,
             variant="fp16",
         )
         self.pipeline = place_pipeline(pipeline, self.device, kwargs["gpu_memory_mode"])

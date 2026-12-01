@@ -2,6 +2,7 @@ import diffusers
 import pytest
 import torch
 
+from DashAI.back.converters.hugging_face import pretrained_tool
 from DashAI.back.core.schema_fields.utils import schema_placeholder_defaults
 
 from dashai_stable_diffusion_v1_model_package import stable_diffusion_v1_model
@@ -64,7 +65,7 @@ def test_gpu_loads_fp16_and_forwards_the_memory_mode(
 ):
     loaded, placed, _ = fake_sd
     params = schema_placeholder_defaults(StableDiffusion11)
-    monkeypatch.setitem(stable_diffusion_v1_model.DEVICE_TO_IDX, params["device"], 0)
+    monkeypatch.setitem(pretrained_tool.DEVICE_TO_IDX, params["device"], 0)
 
     StableDiffusion11(**{**params, "gpu_memory_mode": "model"})
 
