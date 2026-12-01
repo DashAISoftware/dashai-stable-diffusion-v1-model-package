@@ -12,6 +12,10 @@ from DashAI.back.dependencies.downloads.downloadable import (
     HFDownloadableMixin,
     HFPretrainedDownloadMixin,
 )
+from DashAI.back.models.hugging_face.diffusion_memory import (
+    GpuMemoryModeField,
+    place_pipeline,
+)
 from DashAI.back.models.text_to_image_generation_model import (
     TextToImageGenerationTaskModel,
 )
@@ -79,6 +83,8 @@ class StableDiffusionV1Schema(BaseSchema):
         description="Number of images to generate per prompt.",
     )
 
+    gpu_memory_mode: GpuMemoryModeField = "auto"
+
 
 class StableDiffusion1GenerationModel(
     HFPretrainedDownloadMixin, TextToImageGenerationTaskModel
@@ -110,11 +116,14 @@ class StableDiffusion1GenerationModel(
         kwargs = self.validate_and_transform(kwargs)
         device_index = DEVICE_TO_IDX.get(kwargs["device"], -1)
         self.device = f"cuda:{device_index}" if device_index >= 0 else "cpu"
-        self.pipeline = StableDiffusionPipeline.from_pretrained(
+        pipeline = StableDiffusionPipeline.from_pretrained(
             self._pretrained_source(None),
             torch_dtype=torch.float16 if device_index >= 0 else torch.float32,
             variant="fp16",
-        ).to(self.device)
+        )
+        self.pipeline = place_pipeline(
+            pipeline, self.device, kwargs["gpu_memory_mode"]
+        )
         self.negative_prompt = kwargs["negative_prompt"]
         self.num_inference_steps = kwargs["num_inference_steps"]
         self.guidance_scale = kwargs["guidance_scale"]
