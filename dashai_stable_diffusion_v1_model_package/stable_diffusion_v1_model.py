@@ -8,6 +8,10 @@ from DashAI.back.core.schema_fields import (
     string_field,
 )
 from DashAI.back.core.schema_fields.base_schema import BaseSchema
+from DashAI.back.dependencies.downloads.downloadable import (
+    HFDownloadableMixin,
+    HFPretrainedDownloadMixin,
+)
 from DashAI.back.models.text_to_image_generation_model import (
     TextToImageGenerationTaskModel,
 )
@@ -76,15 +80,24 @@ class StableDiffusionV1Schema(BaseSchema):
     )
 
 
-class StableDiffusion1GenerationModel(TextToImageGenerationTaskModel):
+class StableDiffusion1GenerationModel(
+    HFPretrainedDownloadMixin, TextToImageGenerationTaskModel
+):
     """Shared Stable Diffusion v1 text to image logic; each subclass fixes one
     checkpoint."""
 
     SCHEMA = StableDiffusionV1Schema
-    MODEL_NAME: str = ""
+    HF_IGNORE_PATTERNS = [
+        *HFDownloadableMixin.HF_IGNORE_PATTERNS,
+        "*.bin",
+        "*model.safetensors",
+        "*non_ema*",
+        "*.jpg",
+        "*.ipynb_checkpoints*",
+    ]
 
     def __init__(self, **kwargs: Any) -> None:
-        """Load the pipeline of the checkpoint fixed by the subclass.
+        """Load the pipeline from the component folder or the Hub.
 
         Parameters
         ----------
@@ -92,14 +105,15 @@ class StableDiffusion1GenerationModel(TextToImageGenerationTaskModel):
             Values validated against ``StableDiffusionV1Schema``.
         """
         import torch
-        from diffusers import DiffusionPipeline
+        from diffusers import StableDiffusionPipeline
 
         kwargs = self.validate_and_transform(kwargs)
         device_index = DEVICE_TO_IDX.get(kwargs["device"], -1)
         self.device = f"cuda:{device_index}" if device_index >= 0 else "cpu"
-        self.pipeline = DiffusionPipeline.from_pretrained(
-            self.MODEL_NAME,
-            torch_dtype=torch.float32,
+        self.pipeline = StableDiffusionPipeline.from_pretrained(
+            self._pretrained_source(None),
+            torch_dtype=torch.float16 if device_index >= 0 else torch.float32,
+            variant="fp16",
         ).to(self.device)
         self.negative_prompt = kwargs["negative_prompt"]
         self.num_inference_steps = kwargs["num_inference_steps"]
@@ -144,12 +158,13 @@ class StableDiffusion11(StableDiffusion1GenerationModel):
     """Stable Diffusion v1.1 checkpoint from CompVis."""
 
     MODEL_NAME: str = "CompVis/stable-diffusion-v1-1"
+    DOWNLOAD_SIZE_BYTES: int = 2742233601
     DISPLAY_NAME: str = "Stable Diffusion v1.1"
     DESCRIPTION: str = (
         "Stable Diffusion v1.1 by CompVis, a latent text to image diffusion model "
         "trained 237k steps at 256 px on laion2B-en, then 194k steps at 512 px on "
         "laion high resolution. Open weights under the CreativeML OpenRAIL M "
-        "license, no Hugging Face token needed."
+        "license, no Hugging Face token needed. Download of about 2.7 GB."
     )
 
 
@@ -157,11 +172,13 @@ class StableDiffusion12(StableDiffusion1GenerationModel):
     """Stable Diffusion v1.2 checkpoint from CompVis."""
 
     MODEL_NAME: str = "CompVis/stable-diffusion-v1-2"
+    DOWNLOAD_SIZE_BYTES: int = 2742233691
     DISPLAY_NAME: str = "Stable Diffusion v1.2"
     DESCRIPTION: str = (
         "Stable Diffusion v1.2 by CompVis, resumed from v1.1 and trained 515k "
         "steps at 512 px on laion improved aesthetics. Open weights under the "
-        "CreativeML OpenRAIL M license, no Hugging Face token needed."
+        "CreativeML OpenRAIL M license, no Hugging Face token needed. Download "
+        "of about 2.7 GB."
     )
 
 
@@ -169,12 +186,14 @@ class StableDiffusion13(StableDiffusion1GenerationModel):
     """Stable Diffusion v1.3 checkpoint from CompVis."""
 
     MODEL_NAME: str = "CompVis/stable-diffusion-v1-3"
+    DOWNLOAD_SIZE_BYTES: int = 2742233165
     DISPLAY_NAME: str = "Stable Diffusion v1.3"
     DESCRIPTION: str = (
         "Stable Diffusion v1.3 by CompVis, resumed from v1.2 and trained 195k "
         "steps at 512 px on laion improved aesthetics with 10 percent text "
         "conditioning dropout for better classifier free guidance. Open weights "
-        "under the CreativeML OpenRAIL M license, no Hugging Face token needed."
+        "under the CreativeML OpenRAIL M license, no Hugging Face token needed. "
+        "Download of about 2.7 GB."
     )
 
 
@@ -182,10 +201,12 @@ class StableDiffusion14(StableDiffusion1GenerationModel):
     """Stable Diffusion v1.4 checkpoint from CompVis."""
 
     MODEL_NAME: str = "CompVis/stable-diffusion-v1-4"
+    DOWNLOAD_SIZE_BYTES: int = 2742235913
     DISPLAY_NAME: str = "Stable Diffusion v1.4"
     DESCRIPTION: str = (
         "Stable Diffusion v1.4 by CompVis, resumed from v1.2 and trained 225k "
         "steps at 512 px on laion aesthetics v2 5+ with 10 percent text "
         "conditioning dropout for better classifier free guidance. Open weights "
-        "under the CreativeML OpenRAIL M license, no Hugging Face token needed."
+        "under the CreativeML OpenRAIL M license, no Hugging Face token needed. "
+        "Download of about 2.7 GB."
     )
