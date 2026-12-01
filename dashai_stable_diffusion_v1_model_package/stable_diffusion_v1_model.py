@@ -27,7 +27,7 @@ def negative_prompt_field():
         string_field(),
         placeholder="",
         description=(
-            "Text describing what to keep out of the image. Leave empty to skip it."
+            "Text describing what to keep out of the image. Leave it empty to skip it."
         ),
         alias="Negative prompt",
     )
