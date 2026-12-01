@@ -79,6 +79,8 @@ The tests never download weights or build a real pipeline.
 
 ## License
 
+The plugin code is released under the MIT license, see LICENSE.
+
 The model weights have their own licenses:
 
 - Stable Diffusion v1.1: [CreativeML OpenRAIL M](https://huggingface.co/spaces/CompVis/stable-diffusion-license)
