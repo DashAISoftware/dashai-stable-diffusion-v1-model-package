@@ -1,33 +1,38 @@
 [project]
 name = "dashai_stable_diffusion_v1_model_package"
-version = "0.0.11"
-
-dependencies = [
-    'torch>=2.0.1',
-    'diffusers>=0.20.0',
-]
-
-authors = [
-  { name="DashAI team" },
-  { email="dashaisoftware@gmail.com" },
-]
-
-keywords = [
-    "DashAI",
-    "Model",
-]
-
-description = "DashAI Stable Diffusion V1 Model Package for DashAI"
+version = "0.1.0"
+description = "Adds the Stable Diffusion v1.1 to v1.4 text to image models to DashAI."
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+  { name = "DashAI team" },
+  { email = "dashaisoftware@gmail.com" },
+]
+keywords = ["DashAI", "Model"]
+dependencies = [
+    "dashAI>=0.11.0",
+    "diffusers>=0.30.0",
+    "torch>=2.6",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
 
 [project.entry-points.'dashai.plugins']
-StableDiffusionV1Model = 'dashai_stable_diffusion_v1_model_package.stable_diffusion_v1_model:StableDiffusionV1Model'
+StableDiffusion11 = "dashai_stable_diffusion_v1_model_package.stable_diffusion_v1_model:StableDiffusion11"
+StableDiffusion12 = "dashai_stable_diffusion_v1_model_package.stable_diffusion_v1_model:StableDiffusion12"
+StableDiffusion13 = "dashai_stable_diffusion_v1_model_package.stable_diffusion_v1_model:StableDiffusion13"
+StableDiffusion14 = "dashai_stable_diffusion_v1_model_package.stable_diffusion_v1_model:StableDiffusion14"
 
 [project.urls]
 Homepage = "https://github.com/DashAISoftware/DashAI"
 Issues = "https://github.com/DashAISoftware/DashAI/issues"
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
