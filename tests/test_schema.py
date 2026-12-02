@@ -49,6 +49,40 @@ LABELS = {
     "gpu_memory_mode": "GPU memory mode",
 }
 
+TRANSLATIONS = {
+    "negative_prompt": (
+        "Negative prompt",
+        "Prompt negativo",
+        "Prompt negativo",
+        "Negativer Prompt",
+        "负向提示词",
+    ),
+    "num_inference_steps": (
+        "Inference steps",
+        "Pasos de inferencia",
+        "Etapas de inferência",
+        "Inferenzschritte",
+        "推理步数",
+    ),
+    "guidance_scale": (
+        "Guidance scale",
+        "Escala de guía",
+        "Escala de orientação",
+        "Führungsskala",
+        "引导缩放值",
+    ),
+    "width": ("Width", "Ancho", "Largura", "Breite", "宽度"),
+    "height": ("Height", "Altura", "Altura", "Höhe", "高度"),
+    "num_images_per_prompt": (
+        "Images per prompt",
+        "Imágenes por prompt",
+        "Imagens por prompt",
+        "Bilder pro Prompt",
+        "每提示词图像数",
+    ),
+    "seed": ("Seed", "Semilla", "Semente", "Seed", "随机种子"),
+}
+
 OUT_OF_BOUNDS = [
     ("num_inference_steps", 0),
     ("num_inference_steps", 151),
@@ -103,6 +137,14 @@ def test_form_labels_are_the_field_aliases(cls):
     for name, prop in properties.items():
         title = prop["title"]
         assert all([title.es, title.pt, title.de, title.zh]), name
+
+
+@pytest.mark.parametrize("cls", VARIANTS)
+def test_form_labels_match_the_other_image_plugins(cls):
+    properties = cls.get_schema()["properties"]
+    for name, labels in TRANSLATIONS.items():
+        title = properties[name]["title"]
+        assert (title.en, title.es, title.pt, title.de, title.zh) == labels, name
 
 
 @pytest.mark.parametrize("cls", VARIANTS)
